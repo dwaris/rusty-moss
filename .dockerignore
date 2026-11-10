@@ -1,0 +1,7 @@
+target/
+.git
+.env
+.env*.local
+*.md
+.github
+.gitlab-ci.yml

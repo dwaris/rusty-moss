@@ -1,14 +1,14 @@
-FROM rust:slim as builder
-WORKDIR /usr/src/app
-RUN apt-get update && apt-get install -y --no-install-recommends pkg-config libssl-dev && rm -rf /var/lib/apt/lists/*
+FROM docker.io/library/rust:alpine AS builder
+WORKDIR /app
+RUN apk add --no-cache musl-dev
 COPY . .
 RUN cargo build --release
 
-FROM debian:trixie-slim
-RUN apt-get update \
-	&& apt-get install -y --no-install-recommends ca-certificates \
-	&& rm -rf /var/lib/apt/lists/*
-COPY --from=builder /usr/src/app/target/release/rusty-moss .
+FROM scratch
+WORKDIR /app
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=builder /app/target/release/rusty-moss /app/rusty-moss
+
+USER 10001:10001
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 CMD ["./rusty-moss", "--healthcheck"]
-CMD ["./rusty-moss"]
+CMD ["/app/rusty-moss"]
